@@ -3,6 +3,7 @@ import HotelCard from './components/HotelCard'
 import Pagination from './components/Pagination'
 import SearchBar from './components/SearchBar'
 import SkeletonCard from './components/SkeletonCard'
+import { useFetchFavouriteHotels } from './hooks/useFetchFavouriteHotel'
 import { useHotels } from './hooks/useHotels'
 
 function App() {
@@ -10,6 +11,11 @@ function App() {
   const [limit, setLimit] = useState<number>(10)
   const [offset, setOffset] = useState<number>(0)
   const { data, isLoading, error } = useHotels(search, { limit, offset })
+  const {
+    data: favouriteHotels,
+    isLoading: isLoadingFavourites,
+    error: errorFavourites,
+  } = useFetchFavouriteHotels('user-123') // Replace 'user-123' with actual user ID
 
   useEffect(() => {
     if (!search) {
@@ -42,12 +48,19 @@ function App() {
         ) : (
           data && (
             <div>
+              {isLoadingFavourites && (
+                <div className="mb-4">Loading favourite hotels...</div>
+              )}
+              {errorFavourites && (
+                <div className="text-red-600">
+                  Error: {String((errorFavourites as Error)?.message)}
+                </div>
+              )}
               <div className="mb-4 text-sm text-gray-600">
                 Showing {Math.min(offset + 1, data.resultCount ?? 0)} -{' '}
                 {Math.min(offset + limit, data.resultCount ?? 0)} of{' '}
                 {data.resultCount ?? 0} results
               </div>
-
               {data.resultCount && data.resultCount > limit && (
                 <div className="mb-4">
                   <Pagination
@@ -59,10 +72,16 @@ function App() {
                   />
                 </div>
               )}
-
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {(data.sales || []).map((s) => (
-                  <HotelCard key={s.id} sale={s} />
+                  <HotelCard
+                    key={s.id}
+                    sale={{
+                      ...s,
+                      isFavourite:
+                        favouriteHotels?.hotelIds?.includes(s.id!) || false,
+                    }}
+                  />
                 ))}
               </div>
             </div>
