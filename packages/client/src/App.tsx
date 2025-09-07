@@ -1,24 +1,74 @@
-import { useHello } from './hooks/useHello'
+import { useEffect, useState } from 'react'
+import HotelCard from './components/HotelCard'
+import Pagination from './components/Pagination'
+import SearchBar from './components/SearchBar'
+import SkeletonCard from './components/SkeletonCard'
+import { useHotels } from './hooks/useHotels'
 
 function App() {
-  const { data, isLoading, error } = useHello()
+  const [search, setSearch] = useState<string | null>(null)
+  const [limit, setLimit] = useState<number>(10)
+  const [offset, setOffset] = useState<number>(0)
+  const { data, isLoading, error } = useHotels(search, { limit, offset })
 
-  if (isLoading)
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        Loading...
-      </div>
-    )
-  if (error)
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        An error occurred: {error.message}
-      </div>
-    )
+  useEffect(() => {
+    if (!search) {
+      setOffset(0)
+    }
+  }, [search])
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <h1 className="text-4xl font-bold text-gray-800">{data}</h1>
+    <div className="min-h-screen bg-gray-50 p-8">
+      <div className="max-w-6xl mx-auto">
+        <h1 className="text-2xl font-semibold mb-4">Hotel search</h1>
+
+        <SearchBar onSearch={setSearch} />
+
+        {error && (
+          <div className="text-red-600">
+            Error: {String((error as Error).message)}
+          </div>
+        )}
+
+        {isLoading ? (
+          <div>
+            <div className="mb-4 h-5 bg-gray-200 rounded w-24 animate-pulse" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <SkeletonCard key={index} />
+              ))}
+            </div>
+          </div>
+        ) : (
+          data && (
+            <div>
+              <div className="mb-4 text-sm text-gray-600">
+                Showing {Math.min(offset + 1, data.resultCount ?? 0)} -{' '}
+                {Math.min(offset + limit, data.resultCount ?? 0)} of{' '}
+                {data.resultCount ?? 0} results
+              </div>
+
+              {data.resultCount && data.resultCount > limit && (
+                <div className="mb-4">
+                  <Pagination
+                    totalCount={data.resultCount}
+                    limit={limit}
+                    offset={offset}
+                    onPageChange={setOffset}
+                    onLimitChange={setLimit}
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(data.sales || []).map((s) => (
+                  <HotelCard key={s.id} sale={s} />
+                ))}
+              </div>
+            </div>
+          )
+        )}
+      </div>
     </div>
   )
 }
